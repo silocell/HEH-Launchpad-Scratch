@@ -78,4 +78,14 @@ for page in ("src/playground/index.ejs", "src/playground/simple.ejs"):
              'style="position:fixed;right:6px;bottom:4px;z-index:9999;font:11px Helvetica,Arial,sans-serif;color:#7b8496;'
              'text-decoration:none;background:rgba(255,255,255,.85);padding:1px 6px;border-radius:6px" '
              'title="SK Code is based on TurboWarp and Scratch, GPL-3.0">based on TurboWarp &amp; Scratch · source (GPL)</a>\n</body>')
+
+# 6. the loading-screen messages point at SK Code, not at TurboWarp's own app and developer
+import re, glob
+for page in glob.glob(os.path.join(G, "src/playground/*.ejs")):
+    t = open(page, encoding="utf-8").read()
+    t = re.sub(r'<p>Consider using <a href="https://desktop\.turbowarp\.org/?">TurboWarp Desktop</a>[^<]*</p>',
+               '<p>Turn on JavaScript in your browser to use SK Code.</p>', t)
+    t = re.sub(r'<a href="https://scratch\.mit\.edu/users/GarboMuffin/#comments"[^>]*>Please report</a> with the information below\.',
+               'Try reloading the page. If it keeps happening, the details below say what went wrong.', t)
+    open(page, "w", encoding="utf-8").write(t)
 print("SK Code patch applied")
