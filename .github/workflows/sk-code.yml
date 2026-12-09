@@ -55,4 +55,8 @@ jobs:
           git add -A editor
           git diff --cached --quiet && { echo "no change"; exit 0; }
           git commit -qm "SK Code: editor built from scratch-gui ${SCRATCH_GUI:0:7}"
-          git push -q origin HEAD:main
+          for try in 1 2 3; do   # someone may have pushed while this built: catch up and try again
+            git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0
+            sleep 5
+          done
+          exit 1
