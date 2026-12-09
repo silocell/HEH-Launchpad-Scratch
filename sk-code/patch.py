@@ -40,18 +40,27 @@ edit("src/containers/tw-security-manager.jsx",
      "url.startsWith('https://extensions.turbowarp.org/') ||",
      "url.startsWith('https://extensions.turbowarp.org/') ||\n\n    // SK Code's own extensions\n"
      f"    url.startsWith('{SITE}sk-extensions/') ||")
-os.makedirs(os.path.join(G, "src/lib/libraries/extensions/skKeys"), exist_ok=True)
-cp("extensions/sk-keys.svg", "src/lib/libraries/extensions/skKeys/sk-keys.svg")
-cp("extensions/sk-keys-small.svg", "src/lib/libraries/extensions/skKeys/sk-keys-small.svg")
+EXTS = [  # file, id, name, description
+    ("sk-keys", "skkeys", "SK Keys", "Tell capitals from small letters: the exact key typed, typed text, shift and caps lock."),
+    ("sk-web", "skweb", "SK Web", "Show a website in a window on the stage. Type just google.com; blank sites get an open-in-new-tab button."),
+    ("sk-save", "sksave", "SK Save", "Keep high scores, levels and lists on this device between visits."),
+    ("sk-touch", "sktouch", "SK Touch", "Follow more than one finger at once on iPads and phones."),
+    ("sk-text", "sktext", "SK Text", "Replace, split, count and search text, telling capitals from small letters."),
+]
+imports, entries = "", ""
+for f, xid, name, desc in EXTS:
+    d = "sk_" + xid
+    os.makedirs(os.path.join(G, "src/lib/libraries/extensions", d), exist_ok=True)
+    cp(f"extensions/{f}.svg", f"src/lib/libraries/extensions/{d}/{f}.svg")
+    cp(f"extensions/{f}-small.svg", f"src/lib/libraries/extensions/{d}/{f}-small.svg")
+    imports += f"import {xid}Icon from './{d}/{f}.svg';\nimport {xid}Inset from './{d}/{f}-small.svg';\n"
+    entries += ("\n    {\n" f"        name: '{name}',\n        extensionId: '{xid}',\n"
+                f"        extensionURL: '{SITE}sk-extensions/{f}.js',\n"
+                f"        iconURL: {xid}Icon,\n        insetIconURL: {xid}Inset,\n"
+                f"        description: '{desc}',\n        tags: ['sk'],\n        featured: true\n    }},")
 edit("src/lib/libraries/extensions/index.jsx", "import musicIconURL from './music/music.png';",
-     "import skKeysIconURL from './skKeys/sk-keys.svg';\nimport skKeysInsetIconURL from './skKeys/sk-keys-small.svg';\n"
-     "import musicIconURL from './music/music.png';")
-edit("src/lib/libraries/extensions/index.jsx", "export default [",
-     "export default [\n    {\n        name: 'SK Keys',\n        extensionId: 'skkeys',\n"
-     f"        extensionURL: '{SITE}sk-extensions/sk-keys.js',\n"
-     "        iconURL: skKeysIconURL,\n        insetIconURL: skKeysInsetIconURL,\n"
-     "        description: 'Tell capitals from small letters: the exact key typed, typed text, shift and caps lock.',\n"
-     "        tags: ['sk'],\n        featured: true\n    },")
+     imports + "import musicIconURL from './music/music.png';")
+edit("src/lib/libraries/extensions/index.jsx", "export default [", "export default [" + entries)
 
 # 6. SK Code's look: blue accent (TurboWarp's default is red), the SK logo at the start of the menu bar,
 #    and no "See Project Page" or "Feedback" buttons (they lead to TurboWarp's own site)

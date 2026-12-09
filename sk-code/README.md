@@ -21,6 +21,15 @@ made faster (it compiles projects), with add-ons, custom stage sizes, high-quali
   `A` and `a` as one key; SK Keys sees the exact character typed. Blocks: when [A] typed (exact case), when any
   key typed, last key typed, key [A] held?, shift held?, caps lock on?, typed text, clear typed text,
   [A] = [B] (exact case), [T] is capital?, [T] in capitals / small letters.
+- **SK Web** (`extensions/sk-web.js`): a website window on the stage. "google.com" works without https://, and
+  a bar under the window opens the site in a new tab when it refuses to be shown inside other pages.
+- **SK Save** (`extensions/sk-save.js`): values and whole lists kept on the device between visits, under a save
+  name per game.
+- **SK Touch** (`extensions/sk-touch.js`): every finger on the stage at once (number of fingers, finger N x/y,
+  fingers on this sprite).
+- **SK Text** (`extensions/sk-text.js`): replace, split, count, search and slice text, exact case.
+
+They only load in SK Code (games.civilinitiatives.org/editor); anywhere else they stop with a message saying so.
 
 "Scratch" and the Scratch Cat are trademarks of the Scratch Foundation, and TurboWarp asks forks to use their own
 name, so SK Code has its own name and mascot and says it's based on TurboWarp and Scratch. The full licence is
