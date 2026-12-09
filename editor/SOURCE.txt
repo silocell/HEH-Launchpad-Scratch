@@ -1,0 +1,2 @@
+SK Code is TurboWarp's editor (https://github.com/TurboWarp/scratch-gui, commit 4dfc88243d751c8cb9cd824f386b224ec8b944ee, GPL-3.0),
+based on the Scratch editor, with SK Code branding and extensions from sk-code/ in this repository.
