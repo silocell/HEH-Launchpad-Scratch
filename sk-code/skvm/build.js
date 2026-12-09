@@ -52,7 +52,8 @@ const lo = {
 const so = {
   playwait: def("sound_playuntildone", { SOUND_MENU: M("sound_sounds_menu", "SOUND_MENU") }),
   play: def("sound_play", { SOUND_MENU: M("sound_sounds_menu", "SOUND_MENU") }),
-  stopall: def("sound_stopallsounds"), volume: def("sound_setvolumeto", { VOLUME: "n" })
+  stopall: def("sound_stopallsounds"), volume: def("sound_setvolumeto", { VOLUME: "n" }),
+  effect: def("sound_seteffectto", { VALUE: "n" }, ["EFFECT"]), cleareffects: def("sound_cleareffects")
 };
 const ev = {
   flag: def("event_whenflagclicked"), key: def("event_whenkeypressed", {}, ["KEY_OPTION"]),
@@ -110,6 +111,32 @@ Object.assign(SPECS, {
   data_itemoflist: { INDEX: "int" }, data_deleteoflist: { INDEX: "int" }, data_replaceitemoflist: { INDEX: "int", ITEM: "t" },
   data_listcontainsitem: { ITEM: "t" }
 });
+Object.assign(da, {
+  showlist: (lst) => node("data_showlist", {}, { LIST: { list: lst } }),
+  hidelist: (lst) => node("data_hidelist", {}, { LIST: { list: lst } }),
+  insert: (item, i, lst) => node("data_insertatlist", { ITEM: item, INDEX: i }, { LIST: { list: lst } })
+});
+SPECS.data_insertatlist = { ITEM: "t", INDEX: "int" };
+Object.assign(se, {
+  current: (what) => node("sensing_current", {}, { CURRENTMENU: what }), // YEAR MONTH DATE DAYOFWEEK HOUR MINUTE SECOND
+  days: def("sensing_dayssince2000"), loudness: def("sensing_loudness")
+});
+Object.assign(ev, { stageclicked: def("event_whenstageclicked") });
+// pen (a Scratch extension)
+const pen = {
+  clear: def("pen_clear"), stamp: def("pen_stamp"), down: def("pen_penDown"), up: def("pen_penUp"),
+  color: def("pen_setPenColorToColor", { COLOR: "color" }), size: def("pen_setPenSizeTo", { SIZE: "n" }),
+  param: (param, val) => node("pen_setPenColorParamTo", { COLOR_PARAM: param, VALUE: val }),
+  changeparam: (param, val) => node("pen_changePenColorParamBy", { COLOR_PARAM: param, VALUE: val })
+};
+SPECS.pen_setPenColorParamTo = SPECS.pen_changePenColorParamBy = { COLOR_PARAM: M("pen_menu_colorParam", "colorParam"), VALUE: "n" };
+// custom blocks: s.define("write %s at %n %n", ["text", "x", "y"], [...body], {warp: true});
+//   pr.call("write %s at %n %n", "hello", 0, 0);  inside the definition, pr.arg("text")
+const pr = {
+  call: (proccode, ...args) => node("procedures_call", {}, {}, { proc: proccode, args }),
+  arg: (name) => node("argument_reporter_string_number", {}, { VALUE: name }),
+  bool: (name) => node("argument_reporter_boolean", {}, { VALUE: name })
+};
 // a variable or list as a value: v("score"), l("names")
 const v = (name) => ({ varRef: name }), l = (name) => ({ listRef: name });
 // any extension block, with its inputs and fields taken from the extension's own block list
@@ -170,6 +197,30 @@ class Target {
     for (const [k, val] of Object.entries(opts.vars || {})) this.variables[k] = { id: project.id("v"), value: val };
     for (const [k, val] of Object.entries(opts.lists || {})) this.lists[k] = { id: project.id("l"), value: val };
   }
+  define(proccode, names = [], body = [], opts = {}) {
+    const p = this.project, ids = names.map(() => p.id("a"));
+    const kinds = (proccode.match(/%[snb]/g) || []).map((k) => k[1]);
+    if (kinds.length !== names.length) throw new Error(`${proccode}: ${kinds.length} inputs but ${names.length} names`);
+    this.procs = this.procs || {};
+    this.procs[proccode] = { ids, names, kinds, warp: !!opts.warp };
+    const defId = p.id(), protoId = p.id();
+    const proto = { opcode: "procedures_prototype", next: null, parent: defId, inputs: {}, fields: {}, shadow: true, topLevel: false,
+      mutation: { tagName: "mutation", children: [], proccode, argumentids: JSON.stringify(ids), argumentnames: JSON.stringify(names),
+        argumentdefaults: JSON.stringify(kinds.map((k) => (k === "b" ? "false" : ""))), warp: String(!!opts.warp) } };
+    this.blocks[protoId] = proto;
+    ids.forEach((aid, i) => {
+      const sid = p.id();
+      this.blocks[sid] = { opcode: kinds[i] === "b" ? "argument_reporter_boolean" : "argument_reporter_string_number", next: null, parent: protoId,
+        inputs: {}, fields: { VALUE: [names[i], null] }, shadow: true, topLevel: false };
+      proto.inputs[aid] = [1, sid];
+    });
+    this.blocks[defId] = { opcode: "procedures_definition", next: null, parent: null, inputs: { custom_block: [1, protoId] }, fields: {}, shadow: false,
+      topLevel: true, x: (this.scripts % 3) * 420, y: Math.floor(this.scripts / 3) * 600 };
+    this.scripts++;
+    const first = p.stack(body, this, defId);
+    if (first) { this.blocks[defId].next = first; }
+    return this;
+  }
   script(hat, body = [], pos) {
     const ids = this.project.stack([hat, ...body], this, null, true);
     const top = this.blocks[ids];
@@ -207,6 +258,18 @@ class Project {
     const b = { opcode: nd.op, next: null, parent, inputs: {}, fields: {}, shadow, topLevel: false };
     target.blocks[id] = b;
     if (nd.mutation) b.mutation = nd.mutation;
+    if (nd.op === "procedures_call") {
+      const pdef = (target.procs || {})[nd.proc];
+      if (!pdef) throw new Error(`${target.name}: custom block "${nd.proc}" used before it's defined`);
+      b.mutation = { tagName: "mutation", children: [], proccode: nd.proc, argumentids: JSON.stringify(pdef.ids), warp: String(pdef.warp) };
+      pdef.ids.forEach((aid, i) => {
+        const val = nd.args[i];
+        if (val === undefined) return;
+        if (pdef.kinds[i] === "b") { b.inputs[aid] = [2, this.block(val, target, id, false)]; return; }
+        b.inputs[aid] = (val && typeof val === "object") ? [3, this.reporter(val, target, id), [10, ""]] : [1, [10, String(val)]];
+      });
+      return id;
+    }
     const spec = SPECS[nd.op] || {};
     for (const [k, f] of Object.entries(nd.fields)) {
       if (f && f.variable) b.fields[k] = [f.variable, this.findVar(target, f.variable, "var")];
@@ -291,4 +354,4 @@ class Project {
     return buf;
   }
 }
-module.exports = { Project, mo, lo, so, ev, ctl, se, op, da, v, l, x, svgCostume, tones, node, def, M, SPECS };
+module.exports = { Project, mo, lo, so, ev, ctl, se, op, da, pen, pr, v, l, x, svgCostume, tones, node, def, M, SPECS };

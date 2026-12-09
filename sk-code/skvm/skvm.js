@@ -15,7 +15,11 @@ const { makePage, loadAll } = require("./sk-extensions");
 
 const VMDIR = process.env.SKVM_SCRATCH_VM || path.dirname(require.resolve("scratch-vm/package.json"));
 const VM = require(VMDIR);
-try { require(require.resolve("minilog", { paths: [VMDIR] })).disable(); } catch (e) { /* keep the engine's notes */ }
+// the engine's "no drawing / no sound here" notes are expected in SK VM, so they're hidden
+try {
+  const vmlog = require(path.join(VMDIR, "src", "util", "log"));
+  vmlog.warn = vmlog.warning = vmlog.info = vmlog.debug = vmlog.log = () => {};
+} catch (e) { /* an engine without this logger */ }
 const ScratchStorage = (() => { try { return require("@turbowarp/scratch-storage"); } catch (e) { return require("scratch-storage"); } })();
 
 const FPS = 30;
