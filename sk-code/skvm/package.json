@@ -6,7 +6,7 @@
   "main": "skvm.js",
   "bin": { "skvm": "skvm.js" },
   "dependencies": {
-    "@turbowarp/jszip": "^3.11.1",
+    "@turbowarp/jszip": "^4.0.0",
     "@turbowarp/scratch-storage": "^2.2.0",
     "scratch-vm": "github:TurboWarp/scratch-vm#d0cce5b"
   }
