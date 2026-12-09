@@ -1,9 +1,11 @@
 // SK Keys: case-sensitive keyboard blocks for SK Code.
 // Scratch's "when key pressed" treats A and a as the same key, so telling capitals apart needed a sprite per
 // letter. These blocks see the exact character typed: "A" and "a" are different, and so are "!" and "1".
-// Original code for SK Code (HWL Systems); runs unsandboxed in the TurboWarp-based editor.
+// Original code for SK Code (Chausima Systems, HWL Systems). Only works in SK Code.
 (function (Scratch) {
   "use strict";
+  const SK_HOSTS = ["games.civilinitiatives.org", "localhost", "127.0.0.1"];
+  if (!SK_HOSTS.includes(location.hostname)) throw new Error("SK Keys is an SK Code extension. Open your project in SK Code: https://games.civilinitiatives.org/editor/");
   if (!Scratch.extensions.unsandboxed) throw new Error("SK Keys needs to run unsandboxed");
   const vm = Scratch.vm, runtime = vm.runtime;
 
