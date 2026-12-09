@@ -114,9 +114,11 @@ Object.assign(SPECS, {
 Object.assign(da, {
   showlist: (lst) => node("data_showlist", {}, { LIST: { list: lst } }),
   hidelist: (lst) => node("data_hidelist", {}, { LIST: { list: lst } }),
-  insert: (item, i, lst) => node("data_insertatlist", { ITEM: item, INDEX: i }, { LIST: { list: lst } })
+  insert: (item, i, lst) => node("data_insertatlist", { ITEM: item, INDEX: i }, { LIST: { list: lst } }),
+  indexOf: (item, lst) => node("data_itemnumoflist", { ITEM: item }, { LIST: { list: lst } })
 });
 SPECS.data_insertatlist = { ITEM: "t", INDEX: "int" };
+SPECS.data_itemnumoflist = { ITEM: "t" };
 Object.assign(se, {
   current: (what) => node("sensing_current", {}, { CURRENTMENU: what }), // YEAR MONTH DATE DAYOFWEEK HOUR MINUTE SECOND
   days: def("sensing_dayssince2000"), loudness: def("sensing_loudness")
@@ -244,7 +246,7 @@ class Project {
   // a list of nodes into linked blocks; returns the first block's id
   stack(nodes, target, parent) {
     let first = null, prev = null;
-    for (const nd of nodes.filter(Boolean)) {
+    for (const nd of nodes.flat(Infinity).filter(Boolean)) {   // lists inside lists are flattened
       const id = this.block(nd, target, parent, false);
       if (prev) { target.blocks[prev].next = id; target.blocks[id].parent = prev; } else { first = id; target.blocks[id].parent = parent; }
       prev = id;

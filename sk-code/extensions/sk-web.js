@@ -91,6 +91,8 @@
           { opcode: "showHTML", blockType: Scratch.BlockType.COMMAND, text: "show my own page [HTML]",
             arguments: { HTML: { type: S, defaultValue: "<h1>Hello from SK Code!</h1>" } } },
           { opcode: "close", blockType: Scratch.BlockType.COMMAND, text: "close website window" },
+          { opcode: "hide", blockType: Scratch.BlockType.COMMAND, text: "hide website window" },
+          { opcode: "unhide", blockType: Scratch.BlockType.COMMAND, text: "show website window again" },
           { opcode: "newTab", blockType: Scratch.BlockType.COMMAND, text: "open [URL] in a new tab",
             arguments: { URL: { type: S, defaultValue: "google.com" } } },
           "---",
@@ -120,6 +122,8 @@
       if (await Scratch.canEmbed(url)) { open(url); showBar = false; place(); }
     }
     close() { close(); }
+    hide() { if (box) box.style.display = "none"; }
+    unhide() { if (box) box.style.display = "flex"; }
     async newTab(args) {
       const url = fixAddress(args.URL);
       if (url && await Scratch.canOpenWindow(url)) Scratch.openWindow(url);
@@ -128,7 +132,7 @@
     move(args) { x = Scratch.Cast.toNumber(args.X); y = Scratch.Cast.toNumber(args.Y); place(); }
     clickable(args) { interactive = String(args.ON) !== "off"; place(); }
     helpBar(args) { showBar = String(args.ON) !== "off"; place(); }
-    isOpen() { return !!box; }
+    isOpen() { return !!box && box.style.display !== "none"; }
     address() { return current.startsWith("data:") ? "" : current; }
     fixed(args) { return fixAddress(args.URL); }
   }

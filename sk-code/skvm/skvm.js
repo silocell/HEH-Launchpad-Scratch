@@ -56,7 +56,8 @@ class SKVM {
     vm.__dir = VMDIR;
     vm.attachStorage(new ScratchStorage());
     vm.setCompilerOptions({ enabled: opts.compiler !== false });
-    this.frame = 0; this.says = {}; this.errors = []; this.log = [];
+    this.frame = 0; this.says = {}; this.errors = []; this.log = []; this.question = "";
+    vm.runtime.on("QUESTION", (q) => { this.question = q === null ? "" : String(q); });
     vm.runtime.on("SAY", (target, type, text) => {
       const name = target.isOriginal ? target.getName() : target.getName() + " (clone)";
       if (text !== "") { this.says[name] = String(text); this.log.push([this.frame, name, type, String(text)]); }
@@ -114,6 +115,10 @@ class SKVM {
     if (list.length) this.mouse(list[0][0], list[0][1], true); else this.vm.postIOData("mouse", { isDown: false, canvasWidth: 480, canvasHeight: 360 });
     return this;
   }
+  // ---- "ask and wait" ----
+  // the question being asked right now ("" if none), and answering it
+  asking() { return this.question || ""; }
+  answer(text) { this.question = ""; this.vm.runtime.emit("ANSWER", String(text)); return this; }
   // ---- looking at the project ----
   target(name) { return this.vm.runtime.targets.find((t) => t.isOriginal && t.getName() === name); }
   clones(name) { return this.vm.runtime.targets.filter((t) => !t.isOriginal && t.getName() === name); }
