@@ -1,0 +1,58 @@
+# SK Code: builds TurboWarp's editor (TurboWarp/scratch-gui, GPL-3.0, based on the Scratch editor) with SK Code's
+# branding and extensions (sk-code/patch.py, sk-code/extensions) and publishes it to editor/,
+# served at games.civilinitiatives.org/editor/.
+name: SK Code build
+on:
+  push:
+    branches: [main]
+    paths: ["sk-code/**", ".github/workflows/sk-code.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: sk-code
+  cancel-in-progress: true
+env:
+  # the TurboWarp editor commit SK Code is built from (move it forward to take TurboWarp's updates)
+  SCRATCH_GUI: 4dfc88243d751c8cb9cd824f386b224ec8b944ee
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Get TurboWarp's editor
+        run: |
+          git init -q scratch-gui && cd scratch-gui
+          git remote add origin https://github.com/TurboWarp/scratch-gui
+          git fetch -q --depth 1 origin "$SCRATCH_GUI" && git checkout -q FETCH_HEAD
+      - name: Install
+        working-directory: scratch-gui
+        run: npm ci --no-audit --no-fund --loglevel=error
+      - name: Brand it SK Code
+        run: python3 sk-code/patch.py scratch-gui
+      - name: Build
+        working-directory: scratch-gui
+        env:
+          NODE_ENV: production
+          NODE_OPTIONS: --max-old-space-size=12000
+        run: npm run build
+      - name: Publish to editor/
+        run: |
+          set -euo pipefail
+          test -s scratch-gui/build/index.html
+          rm -rf editor && mkdir editor
+          cp -r scratch-gui/build/. editor/
+          find editor -name '*.map' -delete
+          cp editor/editor.html editor/index.html          # games.civilinitiatives.org/editor/ opens the editor
+          mkdir -p editor/sk-extensions && cp sk-code/extensions/*.js editor/sk-extensions/
+          cp scratch-gui/LICENSE editor/LICENSE-GPL.txt
+          printf 'SK Code is TurboWarp'"'"'s editor (https://github.com/TurboWarp/scratch-gui, commit %s, GPL-3.0),\nbased on the Scratch editor, with SK Code branding and extensions from sk-code/ in this repository.\n' "$SCRATCH_GUI" > editor/SOURCE.txt
+          git config user.name "SK Code build"; git config user.email "actions@users.noreply.github.com"
+          git add -A editor
+          git diff --cached --quiet && { echo "no change"; exit 0; }
+          git commit -qm "SK Code: editor built from scratch-gui ${SCRATCH_GUI:0:7}"
+          git push -q origin HEAD:main
