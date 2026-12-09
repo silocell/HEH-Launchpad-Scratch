@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reported games - SK Gallery</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/sk-code/favicon.ico">
+<link rel="stylesheet" href="gallery.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="./"><img src="/sk-code/sk.svg" alt="">SK Gallery: reported games</a>
+  <nav><a href="./">All games</a></nav>
+</header>
+<main>
+  <p class="muted">Admins only. A game is hidden after 3 reports from different people, or at once when an admin reports it.
+    Restore puts it back and clears its reports; Delete removes it for good.</p>
+  <div id="list"></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.0/dist/umd/supabase.js"></script>
+<script src="https://civilinitiatives.org/auth-store.js?b=20261026a"></script>
+<script src="gallery.js"></script>
+<script>
+(function () {
+  "use strict";
+  var el = SKG.el, list = document.getElementById("list");
+  function load() {
+    SKG.call("GET", "/api/reported").then(function (j) {
+      list.textContent = "";
+      if (!j.games.length) list.appendChild(el("div", "empty", "Nothing reported."));
+      j.games.forEach(function (g) {
+        var p = el("div", "panel");
+        var a = el("a", null, g.title); a.href = "play.html?id=" + g.id; a.style.fontWeight = "800";
+        p.appendChild(a);
+        p.appendChild(el("div", "muted", "by " + g.by + " · " + g.reports + " report(s) · " + (g.hidden ? "HIDDEN" : "still showing")));
+        p.appendChild(el("p", null, "Reasons: " + (g.reasons || "-")));
+        var row = el("div", "row");
+        var r = el("button", "btn ok", "Restore"); r.onclick = function () { SKG.call("POST", "/api/restore/" + g.id).then(load); };
+        var d = el("button", "btn bad", "Delete for good"); d.onclick = function () { if (confirm("Delete " + g.title + "?")) SKG.call("POST", "/api/delete/" + g.id).then(load); };
+        var h = el("button", "btn", "Hide now"); h.onclick = function () { SKG.call("POST", "/api/report/" + g.id, JSON.stringify({ reason: "hidden by an admin" }), { "content-type": "application/json" }).then(load); };
+        row.appendChild(r); if (!g.hidden) row.appendChild(h); row.appendChild(d);
+        p.appendChild(row); list.appendChild(p);
+      });
+    }).catch(function (e) { list.textContent = ""; list.appendChild(el("div", "msg err", e.message)); });
+  }
+  load();
+})();
+</script>
+</body>
+</html>

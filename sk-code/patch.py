@@ -264,4 +264,60 @@ edit(CI, """                            id="gui.spriteSelectorItem.contextMenuEx
                 ) : null }""")
 edit(CI, "    onExportButtonClick: PropTypes.func,\n", "    onExportButtonClick: PropTypes.func,\n    onExportPngButtonClick: PropTypes.func,\n")
 
+
+# 8. File > "Post to SK Gallery": opens the gallery's post page and hands it the project and a picture of the stage
+GALLERY_HELPER = """
+// SK Code: send the project (and a small picture of the stage) to the SK Gallery's post page
+const SK_GALLERY = 'https://games.civilinitiatives.org';
+const skPostToGallery = (vm, title) => {
+    const win = window.open(`${SK_GALLERY}/gallery/post.html#from-editor`, '_blank');
+    if (!win) {
+        // eslint-disable-next-line no-alert
+        alert('Allow pop-ups for this site to post to the SK Gallery.');
+        return;
+    }
+    const project = vm.saveProjectSb3('arraybuffer');
+    const thumb = new Promise(resolve => {
+        setTimeout(() => resolve(null), 3000);
+        try {
+            vm.renderer.requestSnapshot(url => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = 320;
+                    canvas.height = 240;
+                    canvas.getContext('2d').drawImage(img, 0, 0, 320, 240);
+                    resolve(canvas.toDataURL('image/png'));
+                };
+                img.onerror = () => resolve(null);
+                img.src = url;
+            });
+        } catch (e) {
+            resolve(null);
+        }
+    });
+    const onMessage = e => {
+        if (e.origin !== SK_GALLERY || e.source !== win || !e.data || e.data.type !== 'sk-gallery-ready') return;
+        window.removeEventListener('message', onMessage);
+        Promise.all([project, thumb]).then(([data, picture]) => {
+            win.postMessage({type: 'sk-gallery-project', project: data, thumb: picture, title}, SK_GALLERY);
+        });
+    };
+    window.addEventListener('message', onMessage);
+};
+"""
+edit(MB, "import SB3Downloader from '../../containers/sb3-downloader.jsx';",
+     "import SB3Downloader from '../../containers/sb3-downloader.jsx';\n" + GALLERY_HELPER)
+edit(MB, """                                                        {'Save as SK Code file (.skc)'}
+                                                    </MenuItem>""", """                                                        {'Save as SK Code file (.skc)'}
+                                                    </MenuItem>
+                                                    <MenuItem
+                                                        onClick={() => {
+                                                            this.props.onRequestCloseFile();
+                                                            skPostToGallery(this.props.vm, this.props.projectTitle);
+                                                        }}
+                                                    >
+                                                        {'Post to SK Gallery...'}
+                                                    </MenuItem>""")
+
 print("SK Code patch applied")

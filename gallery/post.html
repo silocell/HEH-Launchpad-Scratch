@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Post a game - SK Gallery</title>
+<link rel="icon" href="/sk-code/favicon.ico">
+<link rel="stylesheet" href="gallery.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="./"><img src="/sk-code/sk.svg" alt="">SK Gallery</a>
+  <nav><a href="./">All games</a><a href="/editor/">Open SK Code</a></nav>
+</header>
+<main>
+  <div class="panel" id="panel">
+    <h1 style="margin-top:0">Post a game</h1>
+    <div id="signin" hidden class="msg">Sign in first, then come back here. <a href="https://civilinitiatives.org/">Sign in on the Launchpad</a></div>
+    <form id="form" hidden>
+      <div id="fromEditor" class="msg" hidden>Getting your project from SK Code...</div>
+      <div id="pick">
+        <label for="file">Your project file (.skc or .sb3)</label>
+        <input type="file" id="file" accept=".skc,.sb3">
+        <p class="muted">Tip: in SK Code, <b>File &rarr; Post to SK Gallery</b> sends the game here with a picture of it.</p>
+      </div>
+      <div id="shrinkNote" class="msg" hidden></div>
+      <label for="title">Title</label>
+      <input type="text" id="title" maxlength="60" required>
+      <label for="desc">How to play, and credits</label>
+      <textarea id="desc" maxlength="600" placeholder="Which keys to press, what to do, and who made the pictures and sounds you used."></textarea>
+      <label for="by">Your creator name</label>
+      <input type="text" id="by" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" placeholder="letters, numbers and _ (not your real name)" required>
+      <label for="scratch">On Scratch too? Its link (optional)</label>
+      <input type="text" id="scratch" placeholder="https://scratch.mit.edu/projects/123456789">
+      <p class="muted">Posts go public straight away. Don't put your real name, school, email, phone number or address anywhere in your game or here.
+        Only post games you made, and give credit for anything you used from others.</p>
+      <div class="row"><button class="btn primary" id="go" type="submit" disabled>Post it</button><span id="status" class="muted"></span></div>
+    </form>
+    <div id="out"></div>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.0/dist/umd/supabase.js"></script>
+<script src="https://civilinitiatives.org/auth-store.js?b=20261026a"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/spark-md5@3.0.2/spark-md5.min.js"></script>
+<script src="shrink.js"></script>
+<script src="gallery.js"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var project = null, thumb = null, busy = false;
+  try { $("by").value = localStorage.getItem("skg.by") || ""; } catch (e) {}
+
+  function note(text, cls) { var n = $("shrinkNote"); n.hidden = false; n.className = "msg " + (cls || ""); n.textContent = text; }
+  function ready() { $("go").disabled = !project || busy; }
+
+  function take(buf, name) {
+    project = null; ready();
+    if (name && !$("title").value) $("title").value = name.replace(/\.(skc|sb3)$/i, "").slice(0, 60);
+    note("Shrinking your project...");
+    SKShrink(buf, function (m) { note("Shrinking: " + m.toLowerCase() + "..."); }).then(function (r) {
+      if (r.after > 10 * 1024 * 1024) { note("Your project is " + SKG.size(r.after) + " even after shrinking - the gallery takes up to 10 MB. Try shorter sounds or smaller pictures.", "err"); return; }
+      project = r.data;
+      var saved = r.before - r.after;
+      note(saved > 1024 ? "Shrunk from " + SKG.size(r.before) + " to " + SKG.size(r.after) + " (" + r.notes.join(", ") + ")." :
+        "Ready: " + SKG.size(r.after) + ".", "ok");
+      ready();
+    }).catch(function (e) { note("That doesn't look like an SK Code or Scratch 3 project: " + e.message, "err"); });
+  }
+
+  $("file").addEventListener("change", function () {
+    var f = this.files[0]; if (!f) return;
+    thumb = null;
+    f.arrayBuffer().then(function (b) { take(b, f.name); });
+  });
+
+  // from SK Code's File menu: the editor sends the project and a picture of the stage
+  if (location.hash === "#from-editor" && window.opener) {
+    $("fromEditor").hidden = false; $("pick").hidden = true;
+    window.addEventListener("message", function (e) {
+      if (e.origin !== location.origin || !e.data || e.data.type !== "sk-gallery-project") return;
+      $("fromEditor").hidden = true;
+      thumb = typeof e.data.thumb === "string" && e.data.thumb.indexOf("data:image/png;base64,") === 0 ? e.data.thumb : null;
+      take(e.data.project, (e.data.title || "") + ".skc");
+    });
+    window.opener.postMessage({ type: "sk-gallery-ready" }, location.origin);
+  }
+
+  $("form").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    if (!project || busy) return;
+    var by = $("by").value.trim();
+    try { localStorage.setItem("skg.by", by); } catch (e) {}
+    busy = true; ready(); $("status").textContent = "Posting...";
+    var qs = "?title=" + encodeURIComponent($("title").value.trim()) + "&desc=" + encodeURIComponent($("desc").value.trim()) +
+      "&by=" + encodeURIComponent(by) + "&scratch=" + encodeURIComponent($("scratch").value.trim());
+    SKG.call("POST", "/api/post" + qs, project, { "content-type": "application/zip" }).then(function (j) {
+      var after = Promise.resolve();
+      if (thumb) {
+        after = fetch(thumb).then(function (r) { return r.blob(); })
+          .then(function (b) { return SKG.call("POST", "/api/thumb/" + j.id, b, { "content-type": "image/png" }); }).catch(function () {});
+      }
+      return after.then(function () {
+        $("form").hidden = true;
+        var o = $("out"); o.textContent = "";
+        o.appendChild(SKG.el("div", "msg ok", "Posted! It's in the gallery now."));
+        var a = SKG.el("a", "btn primary", "Play it"); a.href = "play.html?id=" + j.id; o.appendChild(a);
+      });
+    }).catch(function (e) {
+      $("status").textContent = ""; note(e.message, "err");
+    }).then(function () { busy = false; ready(); });
+  });
+
+  SKG.signedIn().then(function (yes) {
+    $(yes ? "form" : "signin").hidden = false;
+  });
+})();
+</script>
+</body>
+</html>

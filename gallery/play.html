@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SK Gallery</title>
+<link rel="icon" href="/sk-code/favicon.ico">
+<link rel="stylesheet" href="gallery.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="./"><img src="/sk-code/sk.svg" alt="">SK Gallery</a>
+  <nav><a href="./">All games</a><a href="post.html" class="primary">Post a game</a></nav>
+</header>
+<main id="main"><p class="muted">Loading...</p></main>
+<dialog id="scratchBox">
+  <h2 style="margin-top:0">Put this on Scratch</h2>
+  <p>This game only uses Scratch's own blocks, so it works on Scratch too. Share it from <b>your own</b> Scratch account:</p>
+  <ol class="steps">
+    <li><button class="btn" id="dlSb3">Download the .sb3 file</button></li>
+    <li>Go to <a href="https://scratch.mit.edu/projects/editor/" target="_blank" rel="noopener">scratch.mit.edu</a> and sign in.</li>
+    <li>In Scratch: <b>File &rarr; Load from your computer</b>, and pick the file.</li>
+    <li>Press <b>Share</b>. Give credit to the creator in the Notes and Credits.</li>
+  </ol>
+  <p class="muted">Only share games you made, or have the creator's OK to share.</p>
+  <button class="btn" onclick="this.closest('dialog').close()">Close</button>
+</dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.0/dist/umd/supabase.js"></script>
+<script src="https://civilinitiatives.org/auth-store.js?b=20261026a"></script>
+<script src="gallery.js"></script>
+<script>
+(function () {
+  "use strict";
+  var el = SKG.el, main = document.getElementById("main");
+  var id = (new URLSearchParams(location.search).get("id") || "").replace(/[^a-z0-9]/g, "");
+  function msg(text, cls) { var m = el("div", "msg " + (cls || ""), text); return m; }
+  function show(g) {
+    document.title = g.title + " - SK Gallery";
+    main.textContent = "";
+    var frame = el("iframe", "player"); frame.src = SKG.playerURL(g); frame.allow = "fullscreen; autoplay; gamepad"; frame.title = g.title;
+    frame.setAttribute("allowfullscreen", "");
+    main.appendChild(frame);
+    SKG.call("POST", "/api/play/" + g.id).catch(function () {});
+    var p = el("div", "panel");
+    var h = el("h1", null, g.title + " "); h.style.margin = "0 0 4px";
+    h.appendChild(el("span", "tag " + g.type, g.type === "sb3" ? "Works on Scratch too" : "SK Code game"));
+    p.appendChild(h);
+    p.appendChild(el("div", "muted", "by " + g.by + " · " + SKG.ago(g.created) + " · ▶ " + g.plays + " plays · " + SKG.size(g.size)));
+    if (g.description) { var d = el("p", null, g.description); d.style.whiteSpace = "pre-wrap"; p.appendChild(d); }
+    var row = el("div", "row");
+    var like = el("button", "btn" + (g.liked ? " primary" : ""), "♥ " + g.likes);
+    like.onclick = function () {
+      SKG.call("POST", "/api/like/" + g.id).then(function (j) { like.textContent = "♥ " + j.likes; like.classList.toggle("primary", j.liked); })
+        .catch(function (e) { p.appendChild(msg(e.message, "err")); });
+    };
+    row.appendChild(like);
+    var inside = el("a", "btn", "See inside"); inside.href = SKG.editURL(g); inside.target = "_blank"; inside.rel = "noopener"; row.appendChild(inside);
+    var dl = el("button", "btn", "Download ." + g.type); dl.onclick = function () { SKG.download(g); }; row.appendChild(dl);
+    if (g.type === "sb3") {
+      var sc = el("button", "btn", "Put this on Scratch");
+      sc.onclick = function () { document.getElementById("scratchBox").showModal(); };
+      document.getElementById("dlSb3").onclick = function () { SKG.download(g); };
+      row.appendChild(sc);
+    }
+    if (g.scratch) { var al = el("a", "btn", "Also on Scratch ↗"); al.href = g.scratch; al.target = "_blank"; al.rel = "noopener"; row.appendChild(al); }
+    var rep = el("button", "btn bad", "Report");
+    rep.onclick = function () {
+      var why = prompt("What's wrong with this game? (An admin will look at it.)");
+      if (why === null) return;
+      SKG.call("POST", "/api/report/" + g.id, JSON.stringify({ reason: why }), { "content-type": "application/json" })
+        .then(function (j) { rep.disabled = true; rep.textContent = "Reported"; p.appendChild(msg(j.message, "ok")); })
+        .catch(function (e) { p.appendChild(msg(e.message, "err")); });
+    };
+    row.appendChild(rep);
+    if (g.mine) {
+      var del = el("button", "btn bad", "Delete my game");
+      del.onclick = function () {
+        if (!confirm("Delete \"" + g.title + "\" from the gallery for good?")) return;
+        SKG.call("POST", "/api/delete/" + g.id).then(function () { location.href = "./#mine"; }).catch(function (e) { p.appendChild(msg(e.message, "err")); });
+      };
+      row.appendChild(del);
+    }
+    p.appendChild(row);
+    p.appendChild(el("p", "muted", g.type === "skc" ? "This game uses SK Code's extras, so it plays in SK Code (not on Scratch)." : ""));
+    main.appendChild(p);
+  }
+  if (!id) { main.textContent = ""; main.appendChild(msg("No game chosen.", "err")); return; }
+  SKG.call("GET", "/api/game/" + id).then(function (j) { show(j.game); })
+    .catch(function (e) { main.textContent = ""; main.appendChild(msg(e.message, "err")); });
+})();
+</script>
+</body>
+</html>
