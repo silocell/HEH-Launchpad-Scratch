@@ -97,4 +97,171 @@ for page in glob.glob(os.path.join(G, "src/playground/*.ejs")):
     t = re.sub(r'<a href="https://scratch\.mit\.edu/users/GarboMuffin/#comments"[^>]*>Please report</a> with the information below\.',
                'Try reloading the page. If it keeps happening, the details below say what went wrong.', t)
     open(page, "w", encoding="utf-8").write(t)
+
+# 7. SK Code's file types. Projects save as .sb3 when they only use Scratch's own blocks and extensions (so
+#    they still open in Scratch), and as .skc when they use TurboWarp or SK Code extensions. File > "Save as
+#    SK Code file (.skc)" always makes .skc. Sprites export as .sks or as a picture (.png).
+SKC_HELPER = """
+// SK Code: .sb3 if the project only uses Scratch's own blocks and extensions, otherwise .skc
+const SK_CORE = ['motion', 'looks', 'sound', 'event', 'control', 'sensing', 'operator', 'data', 'procedures', 'argument'];
+const SK_SCRATCH_EXTENSIONS = ['pen', 'music', 'videoSensing', 'text2speech', 'translate', 'makeymakey', 'microbit', 'ev3',
+    'boost', 'wedo2', 'gdxfor'];
+const skProjectType = vm => {
+    try {
+        for (const target of vm.runtime.targets) {
+            for (const block of Object.values(target.blocks._blocks)) {
+                const prefix = String(block.opcode).split('_')[0];
+                if (!SK_CORE.includes(prefix) && !SK_SCRATCH_EXTENSIONS.includes(prefix)) return 'skc';
+            }
+        }
+    } catch (e) {
+        return 'skc';
+    }
+    return 'sb3';
+};
+const skFileTypes = type => (type === 'skc' ?
+    [{description: 'SK Code Project', accept: {'application/octet-stream': '.skc'}}] :
+    [{description: 'Scratch 3 Project', accept: {'application/octet-stream': '.sb3'}}]);
+"""
+D = "src/containers/sb3-downloader.jsx"
+edit(D, "import {getShowSaveFilePicker} from '../lib/tw-file-system-access';",
+     "import {getShowSaveFilePicker} from '../lib/tw-file-system-access';\n" + SKC_HELPER)
+edit(D, "const matches = fileInputFilename.match(/^(.*)\\.sb[23]?$/);", "const matches = fileInputFilename.match(/^(.*)\\.(sb[23]?|skc)$/);")
+edit(D, """    downloadProject () {
+        if (!this.props.canSaveProject) {
+            return;
+        }
+        this.startedSaving();
+        this.props.saveProjectSb3().then(content => {
+            this.finishedSaving();
+            downloadBlob(this.props.projectFilename, content);
+        });
+    }""", """    skType (force) {
+        return force === 'skc' ? 'skc' : skProjectType(this.props.vm);
+    }
+    skFilename (force) {
+        return this.props.projectFilename.replace(/\\.sb3$/, `.${this.skType(force)}`);
+    }
+    downloadProject (force) {
+        if (!this.props.canSaveProject) {
+            return;
+        }
+        this.startedSaving();
+        const filename = this.skFilename(force);
+        this.props.saveProjectSb3().then(content => {
+            this.finishedSaving();
+            downloadBlob(filename, content);
+        });
+    }""")
+edit(D, """    async saveAsNew () {
+        if (!this.props.canSaveProject) {
+            return;
+        }
+        try {
+            const handle = await this.props.showSaveFilePicker({
+                suggestedName: this.props.projectFilename,
+                types: [
+                    {
+                        description: 'Scratch 3 Project',
+                        accept: {
+                            'application/octet-stream': '.sb3'
+                        }
+                    }
+                ],""", """    async saveAsNew (force) {
+        if (!this.props.canSaveProject) {
+            return;
+        }
+        try {
+            const handle = await this.props.showSaveFilePicker({
+                suggestedName: this.skFilename(force),
+                types: skFileTypes(this.skType(force)),""")
+edit(D, """    saveToLastFileOrNew () {
+        if (this.props.fileHandle) {""", """    saveToLastFileOrNew () {
+        // a project that now needs .skc isn't saved over an .sb3 file (or the other way round)
+        if (this.props.fileHandle && this.props.fileHandle.name.endsWith(`.${this.skType()}`)) {""")
+edit(D, """                saveToLastFileOrNew: this.saveToLastFileOrNew,
+                smartSave: this.saveToLastFileOrNew
+            } : {
+                available: false,""", """                saveToLastFileOrNew: this.saveToLastFileOrNew,
+                smartSave: this.saveToLastFileOrNew,
+                saveAsSkc: () => this.saveAsNew('skc')
+            } : {
+                saveAsSkc: () => this.downloadProject('skc'),
+                available: false,""")
+edit(D, "    projectFilename: getProjectFilename(state.scratchGui.projectTitle, projectTitleInitialState)\n",
+     "    projectFilename: getProjectFilename(state.scratchGui.projectTitle, projectTitleInitialState),\n    vm: state.scratchGui.vm\n")
+
+MB = "src/components/menu-bar/menu-bar.jsx"
+edit(MB, """                                                                    id="gui.menuBar.downloadToComputer"
+                                                                />
+                                                            )}
+                                                        </MenuItem>
+                                                    )}""", """                                                                    id="gui.menuBar.downloadToComputer"
+                                                                />
+                                                            )}
+                                                        </MenuItem>
+                                                    )}
+                                                    <MenuItem
+                                                        onClick={this.getSaveToComputerHandler(extended.saveAsSkc)}
+                                                    >
+                                                        {'Save as SK Code file (.skc)'}
+                                                    </MenuItem>""")
+
+U = "src/lib/sb-file-uploader-hoc.jsx"
+edit(U, "'*/*': ['.sb', '.sb2', '.sb3']", "'*/*': ['.sb', '.sb2', '.sb3', '.skc']")
+edit(U, "this.inputElement.accept = '.sb,.sb2,.sb3';", "this.inputElement.accept = '.sb,.sb2,.sb3,.skc';")
+edit(U, "if (this.fileToUpload.name.endsWith('.sb3')) {", "if (this.fileToUpload.name.endsWith('.sb3') || this.fileToUpload.name.endsWith('.skc')) {")
+edit(U, "const matches = fileInputFilename.match(/^(.*)\\.sb[23]?$/);", "const matches = fileInputFilename.match(/^(.*)\\.(sb[23]?|skc)$/);")
+
+edit("src/containers/target-pane.jsx", "downloadBlob(`${spriteName}.sprite3`, content);", "downloadBlob(`${spriteName}.sks`, content);")
+edit("src/components/sprite-selector/sprite-selector.jsx", ".sprite2, .sprite3, .gif'", ".sprite2, .sprite3, .sks, .gif'")
+
+C = "src/containers/sprite-selector-item.jsx"
+edit(C, "import {getEventXY} from '../lib/touch-utils';", "import {getEventXY} from '../lib/touch-utils';\nimport downloadBlob from '../lib/download-blob';")
+edit(C, "            'handleExport',\n", "            'handleExport',\n            'handleExportPng',\n")
+edit(C, """    handleRename (e) {""", """    // SK Code: save the sprite's current costume as a picture
+    handleExportPng (e) {
+        e.stopPropagation();
+        const target = this.props.vm.runtime.getTargetById(this.props.id);
+        if (!target) return;
+        const costume = target.getCostumes()[target.currentCostume];
+        const filename = `${target.getName()}.png`;
+        if (costume.dataFormat === 'png') {
+            downloadBlob(filename, new Blob([costume.asset.data], {type: 'image/png'}));
+            return;
+        }
+        const type = costume.dataFormat === 'svg' ? 'image/svg+xml' : `image/${costume.dataFormat}`;
+        const url = URL.createObjectURL(new Blob([costume.asset.data], {type}));
+        const img = new Image();
+        img.onload = () => {
+            const scale = costume.dataFormat === 'svg' ? 2 : 1;
+            const size = costume.size || [img.width || 100, img.height || 100];
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.ceil(size[0] * scale));
+            canvas.height = Math.max(1, Math.ceil(size[1] * scale));
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            URL.revokeObjectURL(url);
+            canvas.toBlob(blob => downloadBlob(filename, blob), 'image/png');
+        };
+        img.src = url;
+    }
+    handleRename (e) {""")
+edit(C, "                onExportButtonClick={onExportButtonClick ? this.handleExport : null}\n",
+     "                onExportButtonClick={onExportButtonClick ? this.handleExport : null}\n"
+     "                onExportPngButtonClick={onExportButtonClick && vm.runtime.getTargetById(id) ? this.handleExportPng : null}\n")
+CI = "src/components/sprite-selector-item/sprite-selector-item.jsx"
+edit(CI, """                            id="gui.spriteSelectorItem.contextMenuExport"
+                        />
+                    </MenuItem>
+                ) : null }""", """                            id="gui.spriteSelectorItem.contextMenuExport"
+                        />
+                    </MenuItem>
+                ) : null }
+                {props.onExportPngButtonClick ? (
+                    <MenuItem onClick={props.onExportPngButtonClick}>
+                        {'export as picture (.png)'}
+                    </MenuItem>
+                ) : null }""")
+edit(CI, "    onExportButtonClick: PropTypes.func,\n", "    onExportButtonClick: PropTypes.func,\n    onExportPngButtonClick: PropTypes.func,\n")
+
 print("SK Code patch applied")

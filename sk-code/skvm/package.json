@@ -1,0 +1,13 @@
+{
+  "name": "skvm",
+  "private": true,
+  "description": "SK VM: build and test SK Code projects without a browser",
+  "license": "GPL-3.0-only",
+  "main": "skvm.js",
+  "bin": { "skvm": "skvm.js" },
+  "dependencies": {
+    "@turbowarp/jszip": "^3.11.1",
+    "@turbowarp/scratch-storage": "^2.2.0",
+    "scratch-vm": "github:TurboWarp/scratch-vm#d0cce5b"
+  }
+}
