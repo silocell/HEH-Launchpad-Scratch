@@ -1,51 +1,44 @@
-# SK, the SK Code rabbit: a chubby sitting rabbit drawn the way Tux is drawn - big simple rounded shapes,
-# a dark back, a white front, orange feet and nose, big friendly eyes. Original artwork.
-import sys
-NAVY, NAVY2, WHITE, CREAM, ORANGE, ORANGE2, PINK, INK = "#1c2a6b", "#121c4d", "#ffffff", "#e9ecf5", "#f59a23", "#d97706", "#f4a7b9", "#0b1030"
+# SK, the SK Code rabbit (redesigned December 2026): flat shapes, Chausima's warm palette, a red scarf.
+# Ink back, paper front, marigold feet and nose, coral inner ears; one ear folded. Original artwork.
+#   python3 mascot.py .   writes sk.svg, sk-blink.svg, sk-hop.svg, costume-sk.svg, costume-sk-hop.svg, logo.svg
+import sys, os
+INK, PAPER, CORAL, MARIGOLD, KUMKUM = "#1F1A2E", "#F7F1E6", "#E9806C", "#E39B2D", "#C2412D"
 def rabbit(blink=False, hop=0):
     y = -hop
-    eyes = (f'<path d="M150 {196+y}q16 -10 32 0" stroke="{INK}" stroke-width="7" fill="none" stroke-linecap="round"/>'
-            f'<path d="M218 {196+y}q16 -10 32 0" stroke="{INK}" stroke-width="7" fill="none" stroke-linecap="round"/>') if blink else (
-            f'<ellipse cx="166" cy="{192+y}" rx="20" ry="25" fill="{WHITE}" stroke="{INK}" stroke-width="5"/>'
-            f'<ellipse cx="234" cy="{192+y}" rx="20" ry="25" fill="{WHITE}" stroke="{INK}" stroke-width="5"/>'
-            f'<circle cx="171" cy="{198+y}" r="10" fill="{INK}"/><circle cx="229" cy="{198+y}" r="10" fill="{INK}"/>'
-            f'<circle cx="174" cy="{194+y}" r="3.5" fill="{WHITE}"/><circle cx="232" cy="{194+y}" r="3.5" fill="{WHITE}"/>')
-    return f'''
-<g>
-  <!-- shadow -->
-  <ellipse cx="200" cy="452" rx="{120-hop}" ry="14" fill="{INK}" opacity="0.14"/>
-  <g transform="translate(0 {y})">
-  <!-- ears -->
-  <path d="M146 150C120 90 112 30 134 14c22-14 46 30 52 120z" fill="{NAVY}" stroke="{INK}" stroke-width="6" stroke-linejoin="round"/>
-  <path d="M146 136C132 92 128 52 138 40c10-8 26 26 30 92z" fill="{PINK}"/>
-  <path d="M254 150c26-60 34-120 12-136-22-14-46 30-52 120z" fill="{NAVY}" stroke="{INK}" stroke-width="6" stroke-linejoin="round"/>
-  <path d="M254 136c14-44 18-84 8-96-10-8-26 26-30 92z" fill="{PINK}"/>
-  <!-- body: dark back, white front -->
-  <path d="M200 130c-90 0-138 80-138 170 0 92 58 146 138 146s138-54 138-146c0-90-48-170-138-170z" fill="{NAVY}" stroke="{INK}" stroke-width="6"/>
-  <path d="M200 176c-56 0-92 56-92 132 0 78 40 124 92 124s92-46 92-124c0-76-36-132-92-132z" fill="{WHITE}"/>
-  <path d="M200 176c-56 0-92 56-92 132 0 22 4 42 10 58 8-60 40-120 82-120s74 60 82 120c6-16 10-36 10-58 0-76-36-132-92-132z" fill="{CREAM}" opacity="0.6"/>
-  <!-- arms (paws held in front) -->
-  <path d="M120 300c-6 30 10 54 34 52 16-2 18-22 6-36-12-14-26-26-40-16z" fill="{NAVY}" stroke="{INK}" stroke-width="5"/>
-  <path d="M280 300c6 30-10 54-34 52-16-2-18-22-6-36 12-14 26-26 40-16z" fill="{NAVY}" stroke="{INK}" stroke-width="5"/>
-  <!-- face mask -->
-  <path d="M200 150c-52 0-80 34-80 66 0 34 34 58 80 58s80-24 80-58c0-32-28-66-80-66z" fill="{WHITE}" stroke="{INK}" stroke-width="5"/>
-  {eyes}
-  <!-- nose, mouth, teeth, cheeks -->
-  <path d="M188 226h24c0 10-6 16-12 16s-12-6-12-16z" fill="{ORANGE}" stroke="{ORANGE2}" stroke-width="3" stroke-linejoin="round"/>
-  <path d="M200 242v8M200 250c-6 8-18 8-22 0M200 250c6 8 18 8 22 0" stroke="{INK}" stroke-width="4" fill="none" stroke-linecap="round"/>
-  <rect x="192" y="252" width="16" height="13" rx="3" fill="{WHITE}" stroke="{INK}" stroke-width="3"/>
-  <path d="M200 252v13" stroke="{INK}" stroke-width="2"/>
-  <ellipse cx="146" cy="238" rx="13" ry="8" fill="{PINK}" opacity="0.8"/><ellipse cx="254" cy="238" rx="13" ry="8" fill="{PINK}" opacity="0.8"/>
-  </g>
-  <!-- feet, Tux-style orange -->
-  <path d="M118 430c-30 0-44 22-30 30 22 12 74 10 94 0 12-8 0-30-28-30z" fill="{ORANGE}" stroke="{ORANGE2}" stroke-width="5" stroke-linejoin="round"/>
-  <path d="M282 430c30 0 44 22 30 30-22 12-74 10-94 0-12-8 0-30 28-30z" fill="{ORANGE}" stroke="{ORANGE2}" stroke-width="5" stroke-linejoin="round"/>
-  <!-- tail peeking out -->
-  <circle cx="330" cy="400" r="22" fill="{WHITE}" stroke="{INK}" stroke-width="5"/>
-</g>'''
-def svg(body, w=400, h=480, vb="0 0 400 480"):
-    return f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="{vb}">{body}</svg>\n'
-out = sys.argv[1]
-open(f"{out}/sk.svg", "w").write(svg(rabbit()))
-open(f"{out}/sk-blink.svg", "w").write(svg(rabbit(blink=True)))
-open(f"{out}/sk-hop.svg", "w").write(svg(rabbit(hop=22)))
+    eyes = (f'<path d="M98 {117+y} q6 -5 12 0 M130 {117+y} q6 -5 12 0" stroke="{INK}" stroke-width="3" fill="none" stroke-linecap="round"/>' if blink else
+            f'<ellipse cx="104" cy="{117+y}" rx="7.5" ry="9.5" fill="{INK}"/><ellipse cx="136" cy="{117+y}" rx="7.5" ry="9.5" fill="{INK}"/>'
+            f'<circle cx="106.5" cy="{113.5+y}" r="2.6" fill="#fff"/><circle cx="138.5" cy="{113.5+y}" r="2.6" fill="#fff"/>')
+    return f'''<ellipse cx="120" cy="222" rx="{62 - hop}" ry="7" fill="{INK}" opacity=".12"/>
+<g transform="translate(0 {y})">
+  <path d="M86 92 C70 58 68 22 82 12 C96 4 108 40 106 88 Z" fill="{INK}"/>
+  <path d="M88 84 C79 58 78 32 85 25 C92 21 99 46 99 82 Z" fill="{CORAL}"/>
+  <path d="M136 88 C138 54 150 26 166 26 C182 27 176 52 158 66 C152 71 148 80 148 92 Z" fill="{INK}"/>
+  <path d="M142 82 C145 58 154 38 164 37 C172 38 167 52 156 61 C151 65 147 72 147 82 Z" fill="{CORAL}"/>
+  <path d="M120 78 C82 78 60 110 58 152 C56 194 82 214 120 214 C158 214 184 194 182 152 C180 110 158 78 120 78 Z" fill="{INK}"/>
+  <path d="M120 128 C94 128 80 150 80 174 C80 198 98 210 120 210 C142 210 160 198 160 174 C160 150 146 128 120 128 Z" fill="{PAPER}"/>
+  <path d="M120 92 C96 92 82 106 82 122 C82 140 98 150 120 150 C142 150 158 140 158 122 C158 106 144 92 120 92 Z" fill="{PAPER}"/>
+  {eyes.replace(f"{117+y}", "117").replace(f"{113.5+y}", "113.5")}
+  <ellipse cx="92" cy="133" rx="7" ry="4.5" fill="{CORAL}" opacity=".55"/><ellipse cx="148" cy="133" rx="7" ry="4.5" fill="{CORAL}" opacity=".55"/>
+  <path d="M114 128 h12 c0 4.5 -3 7 -6 7 s-6 -2.5 -6 -7z" fill="{MARIGOLD}"/>
+  <path d="M120 135 v4 M120 139 c-3 4 -8 4 -10 0 M120 139 c3 4 8 4 10 0" fill="none" stroke="{INK}" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M78 150 C100 160 140 160 162 150 L164 162 C140 173 100 173 76 162 Z" fill="{KUMKUM}"/>
+  <path d="M138 160 L146 192 L133 194 L129 164 Z" fill="{KUMKUM}"/>
+  <path d="M135 173 L142 172 M137.5 183 L144.5 182" stroke="{MARIGOLD}" stroke-width="3" stroke-linecap="round"/>
+  <ellipse cx="88" cy="180" rx="10" ry="13" fill="{INK}" transform="rotate(28 88 180)"/>
+  <ellipse cx="152" cy="180" rx="10" ry="13" fill="{INK}" transform="rotate(-28 152 180)"/>
+</g>
+<ellipse cx="96" cy="216" rx="20" ry="9" fill="{MARIGOLD}"/>
+<ellipse cx="144" cy="216" rx="20" ry="9" fill="{MARIGOLD}"/>'''
+def page(body, w, h):  # 240x240 art centred on a 400x480 canvas (Scratch costumes keep their old size)
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 400 480"><g transform="translate(8 92) scale(1.6)">{body}</g></svg>\n'
+out = sys.argv[1] if len(sys.argv) > 1 else "."
+W = lambda n, s: open(os.path.join(out, n), "w").write(s)
+W("sk.svg", page(rabbit(), 400, 480)); W("sk-blink.svg", page(rabbit(blink=True), 400, 480)); W("sk-hop.svg", page(rabbit(hop=14), 400, 480))
+W("costume-sk.svg", page(rabbit(), 96, 115.2)); W("costume-sk-hop.svg", page(rabbit(hop=14), 96, 115.2))
+head = f'''<path d="M22.5 30 C18 20 17.5 9 21.5 6.5 C25.5 4.5 28.5 15 28 29 Z" fill="{INK}"/><path d="M23.5 27 C21 20 20.8 12.5 22.8 10.6 C24.8 9.4 26.5 16.5 26.5 26.5 Z" fill="#F2B96B"/>
+<path d="M36 29 C36.6 19 40 11 44.6 11 C49.2 11.3 47.4 18.6 42.2 22.8 C40.6 24.2 39.5 26.6 39.5 30 Z" fill="{INK}"/><path d="M38 27 C38.8 20 41.5 14.4 44.3 14.2 C46.6 14.5 45.2 18.5 42 21.1 C40.6 22.2 39.5 24.3 39.5 27 Z" fill="#F2B96B"/>
+<ellipse cx="32" cy="41" rx="17" ry="15" fill="{INK}"/><path d="M32 31 C25 31 21 35 21 40 C21 45.5 25.6 49 32 49 C38.4 49 43 45.5 43 40 C43 35 39 31 32 31 Z" fill="{PAPER}"/>
+<ellipse cx="27.4" cy="38.6" rx="2.3" ry="2.9" fill="{INK}"/><ellipse cx="36.6" cy="38.6" rx="2.3" ry="2.9" fill="{INK}"/><circle cx="28.1" cy="37.6" r=".85" fill="#fff"/><circle cx="37.3" cy="37.6" r=".85" fill="#fff"/>
+<path d="M30.2 42.2 h3.6 c0 1.4 -.9 2.1 -1.8 2.1 s-1.8 -.7 -1.8 -2.1z" fill="{MARIGOLD}"/>'''
+W("logo.svg", f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 142 40"><g transform="translate(2 4) scale(.5)"><rect width="64" height="64" rx="16" fill="{KUMKUM}"/>{head}</g>'
+              f'<text x="42" y="28" font-family="Fraunces,Georgia,serif" font-weight="600" font-size="23" fill="#fff" letter-spacing="-0.5">SK Code</text></svg>\n')
