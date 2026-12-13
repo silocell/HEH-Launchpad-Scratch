@@ -50,6 +50,11 @@
     board:    ["Leaderboards", L, "#F2A33A", H_MARK, "podium"],
     status:   ["Status", "HWL Systems", "#16916B", HWL_MARK, "pulse"],
     admin:    ["HWL Admin", "HWL Systems", "#3554D1", HWL_MARK, "shield"],
+    design:   ["Design", C, "#F2A33A", C_MARK, "squiggle"],
+    net:      ["HWL Browser", C, "#B86A2E", C_MARK, "nodes"],
+    studio:   ["Studio", C, "#8B3F9E", C_MARK, "squiggle"],
+    launcher: ["Chausima", "Apps", "#E0432E", C_MARK, "cards"],
+    editor:   ["SK Code", L, "#3F7FA6", H_MARK, "pixels"],
     developer:["HWL Systems", "Developers", "#111113", HWL_MARK, "typing"]
   };
 
